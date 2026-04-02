@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Petualangan Membuat Teh Manis</title>
+<link href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&family=Fredoka:wght@500&display=swap" rel="stylesheet">
+<style>
+body {
+  font-family: 'Comic Neue', cursive;
+  background: linear-gradient(to bottom, #ffd6e0, #ffeaf4);
+  text-align: center;
+  margin: 0;
+  padding: 20px;
+}
+
+h1 {
+  font-family: 'Fredoka', cursive;
+  color: #ff5d8f;
+  font-size: 32px;
+}
+
+p {
+  font-family: 'Comic Neue', cursive;
+  font-size: 18px;
+}
+
+h1 { color: #ff8fab; }
+
+.container { display: flex; justify-content: space-around; margin-top: 20px; }
+.column { width: 45%; }
+
+.box {
+  background: #fff;
+  border-radius: 15px;
+  padding: 10px;
+  margin: 10px;
+  box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.dropzone {
+  height: 60px;
+  background: #ffe4ec;
+  border: 2px dashed #ffafcc;
+}
+
+.draggable { background: #ffc8dd; cursor: grab; }
+.correct { background: #cdb4db !important; }
+.wrong { background: #ff8fab !important; }
+
+#message { font-size: 20px; margin-top: 15px; }
+#success { display: none; font-size: 30px; color: #06d6a0; margin-top: 20px; }
+
+canvas { position: fixed; top: 0; left: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+
+<h1>☕ Petualangan Membuat Teh Manis 🍯</h1>
+<p>Tarik langkah ke urutan yang benar ya!</p>
+
+<div class="container">
+  <div class="column" id="numbers"></div>
+  <div class="column" id="steps"></div>
+</div>
+
+<div id="message"></div>
+<div id="success">🎉 SELAMAT! KAMU JUARA TEKS PROSEDUR! 🏆 🎉</div>
+
+<canvas id="confetti"></canvas>
+
+<script>
+const correctSteps = [
+  "☕ Siapkan gelas dan air panas secukupnya.",
+  "☕ Masukkan teh celup ke dalam gelas.",
+  "🔥 Tuangkan air panas ke dalam gelas.",
+  "🍯 Tambahkan gula secukupnya.",
+  "🥄 Aduk gula sampai larut.",
+  "☕ Teh manis hangat siap disajikan."
+];
+
+let shuffledSteps = [...correctSteps].sort(() => Math.random() - 0.5);
+let shuffledNumbers = [1,2,3,4,5,6].sort(() => Math.random() - 0.5);
+
+const numbersDiv = document.getElementById("numbers");
+const stepsDiv = document.getElementById("steps");
+const message = document.getElementById("message");
+const success = document.getElementById("success");
+
+let correctCount = 0;
+
+shuffledNumbers.forEach(num => {
+  let div = document.createElement("div");
+  div.className = "box dropzone";
+  div.dataset.index = num - 1;
+  div.innerText = num;
+  div.addEventListener("dragover", e => e.preventDefault());
+  div.addEventListener("drop", drop);
+  numbersDiv.appendChild(div);
+});
+
+shuffledSteps.forEach(step => {
+  let div = document.createElement("div");
+  div.className = "box draggable";
+  div.draggable = true;
+  div.innerText = step;
+  div.addEventListener("dragstart", drag);
+  stepsDiv.appendChild(div);
+});
+
+let dragged;
+
+function drag(e) {
+  dragged = e.target;
+}
+
+function drop(e) {
+  e.preventDefault();
+  const target = e.target;
+  const correctText = correctSteps[target.dataset.index];
+
+  if (dragged.innerText === correctText) {
+    target.classList.add("correct");
+    target.innerText = dragged.innerText;
+    dragged.remove();
+
+    message.innerText = "Hebat! Kamu Pintar!";
+    playSound(true);
+    speak("Hebat! Kamu pintar!");
+
+    correctCount++;
+
+    if (correctCount === 6) {
+      success.style.display = "block";
+      speak("Selamat! Kamu juara!");
+      startConfetti();
+
+      // tampilkan urutan benar
+      setTimeout(() => {
+        stepsDiv.innerHTML = "";
+        correctSteps.forEach((step, i) => {
+          let div = document.createElement("div");
+          div.className = "box";
+          div.innerText = (i+1) + ". " + step;
+          stepsDiv.appendChild(div);
+        });
+      }, 1000);
+    }
+  } else {
+    target.classList.add("wrong");
+    message.innerText = "Ups! Coba lagi ya sayang!";
+    playSound(false);
+    speak("Ups! Coba lagi ya!");
+    setTimeout(() => target.classList.remove("wrong"), 500);
+  }
+}
+
+// SOUND EFFECT
+function playSound(correct) {
+  const audio = new Audio(correct
+    ? "https://www.soundjay.com/buttons/sounds/button-3.mp3"
+    : "https://www.soundjay.com/buttons/sounds/button-10.mp3");
+  audio.play();
+}
+
+// VOICE LUCU (Text to Speech)
+function speak(text) {
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "id-ID";
+  utterance.pitch = 1.8; // tinggi biar seperti anak-anak
+  utterance.rate = 1; 
+  speechSynthesis.speak(utterance);
+}
+
+// CONFETTI
+const canvas = document.getElementById("confetti");
+const ctx = canvas.getContext("2d");
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let pieces = [];
+
+function startConfetti() {
+  for (let i = 0; i < 150; i++) {
+    pieces.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height - canvas.height,
+      r: Math.random() * 6 + 4,
+      d: Math.random() * 10 + 5
+    });
+  }
+  requestAnimationFrame(updateConfetti);
+}
+
+function updateConfetti() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  pieces.forEach(p => {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  pieces.forEach(p => {
+    p.y += p.d;
+    if (p.y > canvas.height) p.y = -10;
+  });
+
+  requestAnimationFrame(updateConfetti);
+}
+</script>
+
+</body>
+</html>
